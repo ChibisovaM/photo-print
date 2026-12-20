@@ -139,7 +139,7 @@ function render(photo){
     bold(txt,W/2,y+fs);y+=fs+16;
     ctx.font='bold 17px '+SANS;for(const l of wrap(ctx,footer,W-2*M)){bold(l,W/2,y+17);y+=23;}
   }
-  const H=Math.min(1400,y+14);
+  const H=Math.min(1400,y+4);
   const img=ctx.getImageData(0,0,W,H);cv.height=H;ctx.putImageData(img,0,0);
   const id=ctx.getImageData(0,0,W,H),d=id.data;
   for(let i=0;i<d.length;i+=4){const v=d[i]<200?0:255;d[i]=d[i+1]=d[i+2]=v;}
@@ -152,16 +152,30 @@ async function countdown(){const s=+$('timer').value||0;for(let i=s;i>0;i--){$('
 function snap(){const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
   const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(video,0,0);return c;}
 let busy=false;
+function setReview(on){
+  $('still').classList.toggle('hidden',!on);
+  $('liveActions').classList.toggle('hidden',on);
+  $('reviewActions').classList.toggle('hidden',!on);
+  if(on)$('still').src=lastPhoto.toDataURL('image/jpeg',0.9);
+}
 async function shot(){
   if(busy)return;busy=true;
   try{
-    await countdown();lastPhoto=snap();render(lastPhoto);
-    if($('autoPrint').checked){await printCanvas($('preview'));}
+    await countdown();lastPhoto=snap();render(lastPhoto);setReview(true);
+    if($('autoPrint').checked)await doPrint();
   }catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}
   busy=false;
 }
+async function doPrint(){
+  const b=$('btnPrint'),t=b.textContent;b.textContent='ПЕЧАТАЮ...';b.disabled=true;
+  try{await printCanvas($('preview'));}catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}
+  b.textContent=t;b.disabled=false;
+}
 $('btnShot').onclick=shot;
+$('btnPrint').onclick=doPrint;
+$('btnRetake').onclick=()=>{lastPhoto=null;setReview(false);render(null);};
+$('btnKb').onclick=()=>$('name').blur();
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
 $('btnPrinter').onclick=async()=>{log('нажато; bluetooth='+!!navigator.bluetooth);try{await connectPrinter();}catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}};
-$('btnPrintLast').onclick=()=>printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{lastPhoto=im;render(im);};im.src=URL.createObjectURL(f);};
 startCam();render(null);
