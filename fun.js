@@ -89,6 +89,25 @@ for(let i=0;i<46;i++){
   flakes.push({el,sz,x:rnd(0,innerWidth),y:rnd(0,innerHeight),vy:rnd(35,90),ph:rnd(0,6),amp:rnd(8,22)});
 }
 const man=mkSprite(MAN,MAN_ROWS,4,'snowman');
+const bub=document.createElement('div');bub.className='bubble';bub.style.display='none';document.body.appendChild(bub);
+let pause=0,bubT=0;
+const PHRASES=['С НОВЫМ ГОДОМ!','Я ИЗ H2O, А ТЫ?','ЭНТРОПИЯ РАСТЁТ, Я ТАЮ','ФИЗФАК — ТОП!','ЖДУ ТВОЙ ЧЕК!','ПЕРИОД ПОЛУРАСПАДА: ДО ВЕСНЫ','НЕ КОРМИТЕ ТЕПЛОМ!','ЗА МГУ!','УРА, КАНИКУЛЫ!'];
+function snowBurst(x,y){
+  for(let i=0;i<14;i++){
+    const p=document.createElement('div'),s=Math.random()<0.5?4:8;
+    p.className='burst';p.style.width=p.style.height=s+'px';p.style.left=x+'px';p.style.top=y+'px';
+    document.body.appendChild(p);
+    const a=Math.random()*Math.PI*2,r=rnd(30,90);
+    p.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+Math.cos(a)*r+'px,'+(Math.sin(a)*r-30)+'px)',opacity:0}],{duration:900,easing:'steps(6)'}).onfinish=()=>p.remove();
+  }
+}
+man.addEventListener('pointerdown',e=>{
+  e.stopPropagation();
+  pause=1.6;bubT=2.2;
+  bub.textContent=PHRASES[Math.floor(Math.random()*PHRASES.length)];bub.style.display='block';
+  const r=man.getBoundingClientRect();snowBurst(r.left+r.width/2,r.top+r.height/2);
+  sfx('sparkle');
+});
 let mx=rnd(20,innerWidth-80),mdir=1,mt=0;
 let last=performance.now();
 function frame(now){
@@ -98,10 +117,16 @@ function frame(now){
     if(f.y>innerHeight+10){f.y=-10;f.x=rnd(0,innerWidth);}
     f.el.style.transform='translate3d('+(x|0)+'px,'+(f.y|0)+'px,0)';
   }
-  mt+=dt;mx+=mdir*24*dt;
+  mt+=dt;
+  if(pause>0)pause-=dt;else mx+=mdir*24*dt;
   if(mx>innerWidth-44){mdir=-1;}else if(mx<4){mdir=1;}
-  const bob=(Math.floor(mt*5)%2)*3;
-  man.style.transform='translate3d('+(mx|0)+'px,'+(-bob)+'px,0) scaleX('+(mdir)+')';
+  const jy=0;
+  const bob=pause>0?0:(Math.floor(mt*5)%2)*3;
+  man.style.transform='translate3d('+(mx|0)+'px,'+(-(bob+jy)|0)+'px,0) scaleX('+(mdir)+')';
+  if(bubT>0){bubT-=dt;
+    const bx=Math.min(innerWidth-95,Math.max(95,mx+22));
+    bub.style.transform='translate3d('+(bx|0)+'px,'+(-(56+jy)|0)+'px,0) translateX(-50%)';
+    if(bubT<=0)bub.style.display='none';}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
