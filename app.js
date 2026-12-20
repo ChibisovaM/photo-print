@@ -89,7 +89,7 @@ function wrap(ctx,text,maxW){const words=text.split(' '),lines=[];let l='';for(c
 function render(photo){
   const tpl=$('tpl').value,title=$('title').value,name=$('name').value.trim(),footer=$('footer').value;
   const cv=$('preview'),ctx=cv.getContext('2d'),now=new Date();
-  const M=12, pw=W-2*M, ph=Math.round(pw*0.95);
+  const M=12, pw=W-2*M, ph=Math.round(pw*0.75);
   cv.height=1400;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,1400);
   const SANS='Arial Black, Arial, Helvetica, sans-serif', MONO='"Courier New", monospace';
   const bold=(txt,x,y)=>{ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=1.2;ctx.strokeText(txt,x,y);ctx.fillText(txt,x,y);};
@@ -129,9 +129,6 @@ function render(photo){
     ctx.textAlign='center';ctx.font='bold 20px '+SANS;bold('К ВЫДАЧЕ:',W/2,y+20);y+=30;
     ctx.font='bold 22px '+SANS;
     for(const l of wrap(ctx,'1 ПОРЦИЯ НОВОГОДНЕГО ЧУДА',W-2*M)){bold(l,W/2,y+22);y+=28;}
-    y+=6;
-    ctx.font='bold 17px '+SANS;
-    for(const l of wrap(ctx,footer,W-2*M)){bold(l,W/2,y+17);y+=23;}
     y+=6;
   } else if(tpl==='badge'){
     ctx.textAlign='center';let fs=44;ctx.font='bold '+fs+'px '+SANS;
