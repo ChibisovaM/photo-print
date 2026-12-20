@@ -1,6 +1,7 @@
 
 const W = 384;
 const $ = id => document.getElementById(id);
+const errText = e => (e && (e.name || e.message)) ? ((e.name||'')+': '+(e.message||'')) : String(e)+' '+JSON.stringify(e);
 const log = m => { const l=$('log'); l.textContent = (new Date().toLocaleTimeString()+' '+m+'\n') + l.textContent; };
 
 // ---------- Протокол «cat printer» (GB01/MX-семейство) ----------
@@ -18,7 +19,7 @@ function setStatus(t,ok){const s=$('status');s.textContent=t;s.classList.toggle(
 
 async function connectPrinter(){
   if(!navigator.bluetooth){alert('Нет Web Bluetooth. На iPad открой страницу в браузере Bluefy.');return;}
-  device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERVICE,0xAE30,0xFF00,0xFFE0]});
+  device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERVICE]});
   device.addEventListener('gattserverdisconnected',()=>{writeCh=null;setStatus('отключён',false);log('отключён');});
   const srv=await device.gatt.connect();
   let svc; try{svc=await srv.getPrimaryService(SERVICE);}catch(e){log('нет сервиса ae30, ищу любой');svc=(await srv.getPrimaryServices())[0];}
@@ -128,11 +129,11 @@ function snap(){const c=document.createElement('canvas');c.width=video.videoWidt
   const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(video,0,0);return c;}
 async function shot(){
   await countdown();lastPhoto=snap();render(lastPhoto);
-  if($('autoPrint').checked){try{await printCanvas($('preview'));localStorage.setItem('n',getNum());}catch(e){log('ошибка: '+e.message);}}
+  if($('autoPrint').checked){try{await printCanvas($('preview'));localStorage.setItem('n',getNum());}catch(e){log('ОШИБКА '+errText(e));}}
 }
 $('btnShot').onclick=shot;
-$('btnPrinter').onclick=()=>connectPrinter().catch(e=>log('ошибка: '+e.message));
-$('btnPrintLast').onclick=()=>printCanvas($('preview')).catch(e=>log('ошибка: '+e.message));
-$('btnTest').onclick=()=>{render(null);printCanvas($('preview')).catch(e=>log('ошибка: '+e.message));};
+$('btnPrinter').onclick=async()=>{log('нажато; bluetooth='+!!navigator.bluetooth);try{await connectPrinter();}catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}};
+$('btnPrintLast').onclick=()=>printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));
+$('btnTest').onclick=()=>{render(null);printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{lastPhoto=im;render(im);};im.src=URL.createObjectURL(f);};
 startCam();render(null);
