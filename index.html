@@ -4,11 +4,12 @@
 <title>МГУ • Новогодняя чек-фотобудка</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6"></head>
+<link rel="stylesheet" href="style.css?v=7"></head>
 <body>
 <div id="snow"></div>
 <header>
-  <img class="hero" src="gz_winter.jpg" alt="Главное здание МГУ зимой">
+  <img id="hero" draggable="false" class="hero" src="gz_winter.jpg" alt="Главное здание МГУ зимой">
+  <button id="btnSnd" class="snd" type="button">ЗВУК: ВКЛ</button>
   <span id="status" class="pill">принтер не подключён</span>
   <h1>С НОВЫМ 2027 ГОДОМ!</h1>
   <div class="sub">ФИЗФАК МГУ • ЧЕК-ФОТОБУДКА</div>
@@ -22,6 +23,7 @@
       </div>
       <button id="btnPrinter" class="px">ПРИНТЕР</button>
       <button id="btnFlip" class="px">КАМЕРА</button>
+      <button id="btnSettings" class="px small" type="button">НАСТРОЙКИ</button>
     </aside>
     <section class="camcol">
       <div class="cam"><video id="video" playsinline muted autoplay></video><img id="still" class="hidden" alt=""><div id="count"></div></div>
@@ -52,5 +54,7 @@
   </details>
 </main>
 <footer class="credit">От биби вайбкодерши @ChibisovaM</footer>
-<script src="app.js?v=6"></script>
+<canvas id="fx"></canvas>
+<script src="app.js?v=7"></script>
+<script src="fun.js?v=7"></script>
 </body></html>

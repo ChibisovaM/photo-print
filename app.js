@@ -4,10 +4,6 @@ const $ = id => document.getElementById(id);
 const errText = e => (e && (e.name || e.message)) ? ((e.name||'')+': '+(e.message||'')) : String(e)+' '+JSON.stringify(e);
 const log = m => { const l=$('log'); l.textContent = (new Date().toLocaleTimeString()+' '+m+'\n') + l.textContent; };
 
-// ---------- Снег (пиксельный) ----------
-(()=>{const s=$('snow');for(let i=0;i<45;i++){const f=document.createElement('i'),z=[4,4,8][i%3];
-  f.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;opacity:${0.5+Math.random()*0.5};animation-duration:${6+Math.random()*10}s;animation-delay:-${Math.random()*14}s`;s.appendChild(f);}})();
-
 // ---------- Протокол «cat printer» ----------
 const SERVICE='0000ae30-0000-1000-8000-00805f9b34fb', CH_WRITE='0000ae01-0000-1000-8000-00805f9b34fb';
 const CRC=(()=>{const t=[];for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&0x80)?((c<<1)^0x07)&0xff:(c<<1)&0xff;t.push(c);}return t;})();
@@ -148,7 +144,7 @@ function render(photo){
 ['tpl','title','name','footer','contrast','bright'].forEach(i=>$(i).addEventListener('input',()=>render(lastPhoto)));
 
 // ---------- Действия ----------
-async function countdown(){const s=+$('timer').value||0;for(let i=s;i>0;i--){$('count').textContent=i;await sleep(1000);}$('count').textContent='';}
+async function countdown(){const s=+$('timer').value||0;for(let i=s;i>0;i--){$('count').textContent=i;window.sfx&&sfx('tick');await sleep(1000);}$('count').textContent='';}
 function snap(){const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
   const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(video,0,0);return c;}
 let busy=false;
@@ -161,14 +157,14 @@ function setReview(on){
 async function shot(){
   if(busy)return;busy=true;
   try{
-    await countdown();lastPhoto=snap();render(lastPhoto);setReview(true);
+    await countdown();window.sfx&&sfx('shutter');lastPhoto=snap();render(lastPhoto);setReview(true);
     if($('autoPrint').checked)await doPrint();
   }catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}
   busy=false;
 }
 async function doPrint(){
   const b=$('btnPrint'),t=b.textContent;b.textContent='ПЕЧАТАЮ...';b.disabled=true;
-  try{await printCanvas($('preview'));}catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}
+  try{await printCanvas($('preview'));window.sfx&&sfx('done');}catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}
   b.textContent=t;b.disabled=false;
 }
 $('btnShot').onclick=shot;
