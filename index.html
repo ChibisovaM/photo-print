@@ -4,20 +4,25 @@
 <title>МГУ • Новогодняя чек-фотобудка</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4"></head>
+<link rel="stylesheet" href="style.css?v=5"></head>
 <body>
 <div id="snow"></div>
 <header>
   <img class="hero" src="gz_winter.jpg" alt="Главное здание МГУ зимой">
+  <span id="status" class="pill">принтер не подключён</span>
   <h1>С НОВЫМ 2027 ГОДОМ!</h1>
   <div class="sub">ФИЗФАК МГУ • ЧЕК-ФОТОБУДКА</div>
-  <span id="status" class="pill">принтер не подключён</span>
 </header>
 <main>
   <div class="stage">
-    <aside class="mini">
-      <div class="tag">ТВОЙ ЧЕК</div>
-      <canvas id="preview" width="384" height="600"></canvas>
+    <aside class="side">
+      <div class="mini">
+        <div class="tag">ТВОЙ ЧЕК</div>
+        <canvas id="preview" width="384" height="600"></canvas>
+      </div>
+      <button id="btnPrinter" class="px">ПРИНТЕР</button>
+      <button id="btnFlip" class="px">КАМЕРА</button>
+      <button id="btnPrintLast" class="px">ЕЩЁ РАЗ</button>
     </aside>
     <section class="camcol">
       <div class="cam"><video id="video" playsinline muted autoplay></video><div id="count"></div></div>
@@ -25,18 +30,12 @@
       <button id="btnShot" class="px big">СНЯТЬ И НАПЕЧАТАТЬ</button>
     </section>
   </div>
-  <div class="row">
-    <button id="btnPrinter" class="px">ПРИНТЕР</button>
-    <button id="btnFlip" class="px">КАМЕРА</button>
-    <button id="btnPrintLast" class="px">ЕЩЁ РАЗ</button>
-    <button id="btnTest" class="px">ТЕСТ</button>
-  </div>
   <details class="px-box">
     <summary>НАСТРОЙКИ</summary>
     <div class="grid">
       <label>Шаблон
         <select id="tpl"><option value="receipt">Чек</option><option value="badge">Бейдж</option><option value="plain">Только фото</option></select></label>
-      <label>Заголовок <input id="title" value="С НОВЫМ 2027 ГОДОМ!"></label>
+      <label>Заголовок <input id="title" value="С НОВЫМ ГОДОМ, МГУ!"></label>
       <label>Строка внизу <input id="footer" value="Физфак МГУ желает тепла, света и интересных открытий!"></label>
       <label>Контраст <input type="range" id="contrast" min="0.6" max="2.2" step="0.05" value="1.3"></label>
       <label>Яркость <input type="range" id="bright" min="-60" max="60" step="1" value="10"></label>
@@ -52,5 +51,5 @@
     <pre id="log"></pre>
   </details>
 </main>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body></html>

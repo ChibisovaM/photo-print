@@ -98,7 +98,11 @@ function render(photo){
 
   if(tpl==='receipt'){
     ctx.textAlign='center';
-    ctx.font='bold 17px '+SANS;bold('* * *   МГУ   * * *',W/2,y+18);y+=30;
+    const TREE=['....#....','...###...','..#####..','...###...','..#####..','.#######.','..#####..','.#######.','#########','....#....','....#....'];
+    const S=3,N=7,tw=9*S,gap=(W-2*M-N*tw)/(N-1);ctx.fillStyle='#000';
+    for(let k=0;k<N;k++){const x0=Math.round(M+k*(tw+gap));
+      TREE.forEach((r,ry)=>{for(let rx=0;rx<9;rx++)if(r[rx]==='#')ctx.fillRect(x0+rx*S,y+ry*S,S,S);});}
+    y+=TREE.length*S+12;
     let fs=30;ctx.font='bold '+fs+'px '+SANS;
     while(ctx.measureText(title).width>W-2*M&&fs>16){fs--;ctx.font='bold '+fs+'px '+SANS;}
     bold(title,W/2,y+fs);y+=fs+14;
@@ -120,7 +124,6 @@ function render(photo){
     const row=(a,b,fsz)=>{fsz=fsz||21;ctx.font='bold '+fsz+'px '+MONO;
       let bb=b;while(ctx.measureText(a+' '+bb).width>W-2*M-8&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb=bb.trim()+'…';
       ctx.textAlign='left';bold(a,M,y+fsz);ctx.textAlign='right';bold(bb,W-M,y+fsz);y+=fsz+10;};
-    row('ЧЕК №',String(getNum()).padStart(4,'0'));
     row('ДАТА',now.toLocaleDateString('ru-RU')+' '+now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),19);
     row('ГОСТЬ',name||'—');
     row('АУРА','100%');
@@ -153,13 +156,12 @@ async function shot(){
   if(busy)return;busy=true;
   try{
     await countdown();lastPhoto=snap();render(lastPhoto);
-    if($('autoPrint').checked){await printCanvas($('preview'));localStorage.setItem('n',getNum());render(lastPhoto);}
+    if($('autoPrint').checked){await printCanvas($('preview'));}
   }catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}
   busy=false;
 }
 $('btnShot').onclick=shot;
 $('btnPrinter').onclick=async()=>{log('нажато; bluetooth='+!!navigator.bluetooth);try{await connectPrinter();}catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}};
 $('btnPrintLast').onclick=()=>printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));
-$('btnTest').onclick=()=>{render(lastPhoto);printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{lastPhoto=im;render(im);};im.src=URL.createObjectURL(f);};
 startCam();render(null);
