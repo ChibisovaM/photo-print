@@ -1,43 +1,56 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Чек-фотобудка</title><link rel="stylesheet" href="style.css"></head>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>МГУ • Новогодняя чек-фотобудка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3"></head>
 <body>
-<header><h1>🧾 Чек-фотобудка</h1><span id="status" class="pill">принтер не подключён</span></header>
+<div id="snow"></div>
+<header>
+  <img class="hero" src="gz_winter.jpg" alt="Главное здание МГУ зимой">
+  <h1>С НОВЫМ 2027 ГОДОМ!</h1>
+  <div class="sub">ФИЗФАК МГУ • ЧЕК-ФОТОБУДКА</div>
+  <span id="status" class="pill">принтер не подключён</span>
+</header>
 <main>
-<section class="col">
-  <div class="cam"><video id="video" playsinline muted autoplay></video><div id="count"></div></div>
-  <div class="row">
-    <button id="btnPrinter">📶 Подключить принтер</button>
-    <button id="btnFlip">🔄 Камера</button>
+  <div class="stage">
+    <aside class="mini">
+      <div class="tag">ТВОЙ ЧЕК</div>
+      <canvas id="preview" width="384" height="600"></canvas>
+    </aside>
+    <section class="camcol">
+      <div class="cam"><video id="video" playsinline muted autoplay></video><div id="count"></div></div>
+      <input id="name" class="px" placeholder="ИМЯ ГОСТЯ" maxlength="40" autocomplete="off">
+      <button id="btnShot" class="px big">СНЯТЬ И НАПЕЧАТАТЬ</button>
+    </section>
   </div>
-  <button id="btnShot" class="big">📸 Снять и напечатать</button>
   <div class="row">
-    <button id="btnTest">Тест-печать</button>
-    <button id="btnPrintLast">Печать ещё раз</button>
-    <label class="file">Фото из файла<input type="file" id="file" accept="image/*"></label>
+    <button id="btnPrinter" class="px">ПРИНТЕР</button>
+    <button id="btnFlip" class="px">КАМЕРА</button>
+    <button id="btnPrintLast" class="px">ЕЩЁ РАЗ</button>
+    <button id="btnTest" class="px">ТЕСТ</button>
   </div>
-  <label class="chk"><input type="checkbox" id="autoPrint" checked> печатать сразу после съёмки</label>
-  <label>Таймер, сек <input type="number" id="timer" value="3" min="0" max="10"></label>
-</section>
-<section class="col">
-  <canvas id="preview" width="384" height="600"></canvas>
-  <label>Шаблон
-    <select id="tpl"><option value="receipt">Чек</option><option value="badge">Бейдж</option><option value="plain">Только фото</option></select></label>
-  <label>Заголовок <input id="title" value="ФИЗФАК • ЧЕК"></label>
-  <label>Имя / подпись <input id="name" placeholder="Мария"></label>
-  <label>Строка внизу <input id="footer" value="Спасибо, что были с нами!"></label>
-  <label>Контраст <input type="range" id="contrast" min="0.6" max="2.2" step="0.05" value="1.3"></label>
-  <label>Яркость <input type="range" id="bright" min="-60" max="60" step="1" value="10"></label>
-  <details><summary>Настройки принтера</summary>
-    <label>Тёмность (energy, 0–65535) <input type="number" id="energy" value="12000"></label>
-    <label>Скорость (меньше = темнее) <input type="number" id="speed" value="32"></label>
-    <label>Прогон бумаги после, строк <input type="number" id="feed" value="80"></label>
-    <label>Размер пакета, байт <input type="number" id="chunk" value="96"></label>
-    <label>Пауза между пакетами, мс <input type="number" id="delay" value="12"></label>
+  <details class="px-box">
+    <summary>НАСТРОЙКИ</summary>
+    <div class="grid">
+      <label>Шаблон
+        <select id="tpl"><option value="receipt">Чек</option><option value="badge">Бейдж</option><option value="plain">Только фото</option></select></label>
+      <label>Заголовок <input id="title" value="С НОВЫМ 2027 ГОДОМ!"></label>
+      <label>Строка внизу <input id="footer" value="Физфак МГУ желает тепла, света и интересных открытий!"></label>
+      <label>Контраст <input type="range" id="contrast" min="0.6" max="2.2" step="0.05" value="1.3"></label>
+      <label>Яркость <input type="range" id="bright" min="-60" max="60" step="1" value="10"></label>
+      <label>Таймер, сек <input type="number" id="timer" value="3" min="0" max="10"></label>
+      <label class="chk"><input type="checkbox" id="autoPrint" checked> печатать сразу после съёмки</label>
+      <label class="file">Фото из файла<input type="file" id="file" accept="image/*"></label>
+      <label>Тёмность печати (energy) <input type="number" id="energy" value="14000"></label>
+      <label>Скорость (меньше = темнее) <input type="number" id="speed" value="28"></label>
+      <label>Прогон бумаги, строк <input type="number" id="feed" value="80"></label>
+      <label>Размер пакета, байт <input type="number" id="chunk" value="96"></label>
+      <label>Пауза между пакетами, мс <input type="number" id="delay" value="12"></label>
+    </div>
+    <pre id="log"></pre>
   </details>
-  <pre id="log"></pre>
-</section>
 </main>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body></html>
