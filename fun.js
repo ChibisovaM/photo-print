@@ -16,10 +16,10 @@ const MAN_ROWS=['...KKK...','..KKKKK..','..WWWWW..','..WCWCW..','..WWOWW..','..R
 const SANTA=spriteURL(SANTA_ROWS,{R:'#c8312b',W:'#f4f7ff',S:'#f0c8a0',K:'#0d1330',G:'#ffe074'});
 const TREE=spriteURL(TREE_ROWS,{G:'#2e9e57',Y:'#ffe074',R:'#c8312b',B:'#6b4a2b'});
 const MAN=spriteURL(MAN_ROWS,{K:'#0d1330',W:'#f4f7ff',C:'#0d1330',O:'#ff8a1f',R:'#c8312b',B:'#6b4a2b'});
-function mkSprite(url,rows,scale,cls){
+function mkSprite(url,rows,scale,cls,parent){
   const im=new Image();im.src=url;im.className='sprite '+cls;im.draggable=false;
   im.style.width=rows[0].length*scale+'px';im.style.height=rows.length*scale+'px';
-  document.body.appendChild(im);return im;
+  (parent||document.body).appendChild(im);return im;
 }
 
 // ================= Звук =================
@@ -80,7 +80,7 @@ document.addEventListener('pointerdown',ensureAudio);
 updSndBtn();
 $('btnSnd').addEventListener('click',e=>{e.stopPropagation();sndOn=!sndOn;localStorage.setItem('snd',sndOn?'1':'0');ensureAudio();applyGain();updSndBtn();if(sndOn)sfx('sparkle');});
 
-// ================= Липкий снег + снеговик =================
+// ================= Снег + снеговик =================
 const snowEl=$('snow'),flakes=[];
 for(let i=0;i<46;i++){
   const el=document.createElement('i'),sz=[4,4,8][i%3];
@@ -88,41 +88,14 @@ for(let i=0;i<46;i++){
   snowEl.appendChild(el);
   flakes.push({el,sz,x:rnd(0,innerWidth),y:rnd(0,innerHeight),vy:rnd(35,90),ph:rnd(0,6),amp:rnd(8,22)});
 }
-let catchers=[];
-function refreshCatchers(){
-  catchers=[...document.querySelectorAll('button.px,.mini,.namerow,.pill,.px-box')].map(el=>({el,r:el.getBoundingClientRect()}))
-    .filter(c=>c.r.width>24&&c.r.height>10&&c.r.top>-5&&c.r.top<innerHeight&&c.el.offsetParent!==null);
-}
-function stick(c,x){
-  const el=c.el;
-  if(!el._sl){el._sl=[];el._piles=[];if(getComputedStyle(el).position==='static')el.style.position='relative';}
-  const max=Math.max(1,Math.floor(c.r.width/4)-2);
-  const slot=Math.min(max,Math.max(0,Math.floor((x-c.r.left)/4)));
-  const h=el._sl[slot]||0;if(h>=2)return false;
-  const s=document.createElement('span');s.className='pile';
-  s.style.left=(slot*4-el.clientLeft)+'px';s.style.top=(-el.clientTop-4*(h+1))+'px';
-  el.appendChild(s);el._sl[slot]=h+1;el._piles.push({s,slot});return true;
-}
-setInterval(()=>{
-  const withPiles=catchers.filter(c=>c.el._piles&&c.el._piles.length);
-  if(!withPiles.length)return;
-  const el=withPiles[Math.floor(Math.random()*withPiles.length)].el,p=el._piles.pop();
-  p.s.remove();el._sl[p.slot]--;
-},4000);
-refreshCatchers();setInterval(refreshCatchers,300);
-addEventListener('scroll',refreshCatchers,{passive:true});addEventListener('resize',refreshCatchers);
-
 const man=mkSprite(MAN,MAN_ROWS,4,'snowman');
 let mx=rnd(20,innerWidth-80),mdir=1,mt=0;
 let last=performance.now();
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   for(const f of flakes){
-    const py=f.y;f.y+=f.vy*dt;f.ph+=dt;const x=f.x+Math.sin(f.ph)*f.amp;let stuck=false;
-    for(const c of catchers){
-      if(py+f.sz<=c.r.top&&f.y+f.sz>=c.r.top&&x>=c.r.left&&x<=c.r.right&&Math.random()<0.45){stuck=stick(c,x);break;}
-    }
-    if(stuck||f.y>innerHeight+10){f.y=-10;f.x=rnd(0,innerWidth);}
+    f.y+=f.vy*dt;f.ph+=dt;const x=f.x+Math.sin(f.ph)*f.amp;
+    if(f.y>innerHeight+10){f.y=-10;f.x=rnd(0,innerWidth);}
     f.el.style.transform='translate3d('+(x|0)+'px,'+(f.y|0)+'px,0)';
   }
   mt+=dt;mx+=mdir*24*dt;
@@ -176,15 +149,18 @@ function fireworks(){
 
 // ================= Дед Мороз / ёлка =================
 function runSanta(){
-  const im=mkSprite(SANTA,SANTA_ROWS,6,'santa');
-  im.style.top=rnd(innerHeight*0.25,innerHeight*0.55)+'px';im.style.left='0';
+  const box=$('heroBox');
+  const im=mkSprite(SANTA,SANTA_ROWS,5,'hs',box);
+  im.style.bottom='2px';im.style.left='0';
+  im.style.setProperty('--w',(box.clientWidth+20)+'px');
   im.style.animation='santa 5s linear forwards';
   im.addEventListener('animationend',()=>im.remove());sfx('jingle');
   const iv=setInterval(()=>{if(!im.isConnected)clearInterval(iv);else sfx('jingle');},1600);
 }
 function popTree(){
-  const im=mkSprite(TREE,TREE_ROWS,9,'tree');
-  im.style.bottom='0';im.style.left=rnd(8,innerWidth-120)+'px';
+  const box=$('heroBox');
+  const im=mkSprite(TREE,TREE_ROWS,7,'hs',box);
+  im.style.bottom='0';im.style.left=rnd(8,Math.max(20,box.clientWidth-90))+'px';
   im.style.animation='treepop 3.2s steps(8) forwards';
   im.addEventListener('animationend',()=>im.remove());sfx('sparkle');
 }

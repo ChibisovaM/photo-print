@@ -4,11 +4,11 @@
 <title>МГУ • Новогодняя чек-фотобудка</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7"></head>
+<link rel="stylesheet" href="style.css?v=8"></head>
 <body>
 <div id="snow"></div>
 <header>
-  <img id="hero" draggable="false" class="hero" src="gz_winter.jpg" alt="Главное здание МГУ зимой">
+  <div id="heroBox" class="herobox"><img id="hero" draggable="false" class="hero" src="gz_winter.jpg" alt="Главное здание МГУ зимой"></div>
   <button id="btnSnd" class="snd" type="button">ЗВУК: ВКЛ</button>
   <span id="status" class="pill">принтер не подключён</span>
   <h1>С НОВЫМ 2027 ГОДОМ!</h1>
@@ -19,11 +19,11 @@
     <aside class="side">
       <div class="mini">
         <div class="tag">ТВОЙ ЧЕК</div>
-        <canvas id="preview" width="384" height="600"></canvas>
+        <div class="prev"><canvas id="preview" width="384" height="600"></canvas></div>
       </div>
       <button id="btnPrinter" class="px">ПРИНТЕР</button>
       <button id="btnFlip" class="px">КАМЕРА</button>
-      <button id="btnSettings" class="px small" type="button">НАСТРОЙКИ</button>
+      <button id="btnSettings" class="px" type="button">НАСТРОЙКИ</button>
     </aside>
     <section class="camcol">
       <div class="cam"><video id="video" playsinline muted autoplay></video><img id="still" class="hidden" alt=""><div id="count"></div></div>
@@ -55,6 +55,6 @@
 </main>
 <footer class="credit">От биби вайбкодерши @ChibisovaM</footer>
 <canvas id="fx"></canvas>
-<script src="app.js?v=7"></script>
-<script src="fun.js?v=7"></script>
+<script src="app.js?v=8"></script>
+<script src="fun.js?v=8"></script>
 </body></html>
