@@ -4,7 +4,11 @@ const $ = id => document.getElementById(id);
 const errText = e => (e && (e.name || e.message)) ? ((e.name||'')+': '+(e.message||'')) : String(e)+' '+JSON.stringify(e);
 const log = m => { const l=$('log'); l.textContent = (new Date().toLocaleTimeString()+' '+m+'\n') + l.textContent; };
 
-// ---------- Протокол «cat printer» (GB01/MX-семейство) ----------
+// ---------- Снег (пиксельный) ----------
+(()=>{const s=$('snow');for(let i=0;i<45;i++){const f=document.createElement('i'),z=[4,4,8][i%3];
+  f.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;opacity:${0.5+Math.random()*0.5};animation-duration:${6+Math.random()*10}s;animation-delay:-${Math.random()*14}s`;s.appendChild(f);}})();
+
+// ---------- Протокол «cat printer» ----------
 const SERVICE='0000ae30-0000-1000-8000-00805f9b34fb', CH_WRITE='0000ae01-0000-1000-8000-00805f9b34fb';
 const CRC=(()=>{const t=[];for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&0x80)?((c<<1)^0x07)&0xff:(c<<1)&0xff;t.push(c);}return t;})();
 const crc8=d=>{let c=0;for(const b of d)c=CRC[(c^b)&0xff];return c;};
@@ -25,7 +29,7 @@ async function connectPrinter(){
   let svc; try{svc=await srv.getPrimaryService(SERVICE);}catch(e){log('нет сервиса ae30, ищу любой');svc=(await srv.getPrimaryServices())[0];}
   try{writeCh=await svc.getCharacteristic(CH_WRITE);}catch(e){
     const cs=await svc.getCharacteristics(); writeCh=cs.find(c=>c.properties.writeWithoutResponse||c.properties.write);}
-  setStatus('подключён: '+(device.name||'принтер'),true); log('ok '+(device.name||'')+' ch='+writeCh.uuid);
+  setStatus('принтер: '+(device.name||'подключён'),true); log('ok '+(device.name||'')+' ch='+writeCh.uuid);
 }
 async function send(bytes){
   const n=+$('chunk').value||96, dl=+$('delay').value||12;
@@ -44,6 +48,7 @@ function canvasToBits(cv){
 }
 async function printCanvas(cv){
   if(!writeCh){await connectPrinter();}
+  if(!writeCh)return;
   const rows=canvasToBits(cv),en=+$('energy').value,sp=+$('speed').value,feed=+$('feed').value;
   const out=[];
   out.push(pkt(CMD.quality,[0x32]));
@@ -62,12 +67,13 @@ async function printCanvas(cv){
 const video=$('video'); let facing='user', stream=null, lastPhoto=null;
 async function startCam(){
   if(stream) stream.getTracks().forEach(t=>t.stop());
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280}},audio:false});video.srcObject=stream;}
-  catch(e){log('камера: '+e.message);}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280}},audio:false});
+    video.srcObject=stream;video.classList.toggle('mirror',facing==='user');}
+  catch(e){log('камера: '+errText(e));}
 }
 $('btnFlip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam();};
 
-// ---------- Шаблоны ----------
+// ---------- Чек ----------
 function dither(src,w,h,contrast,bright){
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(src,0,0,w,h);
   const id=x.getImageData(0,0,w,h),d=id.data,g=new Float32Array(w*h);
@@ -77,48 +83,66 @@ function dither(src,w,h,contrast,bright){
   for(let i=0;i<w*h;i++){d[i*4]=d[i*4+1]=d[i*4+2]=g[i];d[i*4+3]=255;}
   x.putImageData(id,0,0);return c;
 }
-function getNum(){let n=+localStorage.getItem('n')||0;return n+1;}
+function getNum(){return (+localStorage.getItem('n')||0)+1;}
 function wrap(ctx,text,maxW){const words=text.split(' '),lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(ctx.measureText(t).width>maxW&&l){lines.push(l);l=w;}else l=t;}if(l)lines.push(l);return lines;}
+
 function render(photo){
-  const tpl=$('tpl').value,title=$('title').value,name=$('name').value,footer=$('footer').value;
+  const tpl=$('tpl').value,title=$('title').value,name=$('name').value.trim(),footer=$('footer').value;
   const cv=$('preview'),ctx=cv.getContext('2d'),now=new Date();
-  const pw=tpl==='badge'?W-24:W-16, ph=Math.round(pw*(tpl==='badge'?1:1.0));
-  const H=tpl==='plain'?ph+20:tpl==='badge'?ph+260:ph+420;
-  cv.height=H;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#000';ctx.textAlign='center';
+  const M=12, pw=W-2*M, ph=Math.round(pw*0.95);
+  cv.height=1400;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,1400);
+  const SANS='Arial Black, Arial, Helvetica, sans-serif', MONO='"Courier New", monospace';
+  const bold=(txt,x,y)=>{ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=1.2;ctx.strokeText(txt,x,y);ctx.fillText(txt,x,y);};
+  const line=(y)=>{ctx.save();ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(M,y);ctx.lineTo(W-M,y);ctx.stroke();ctx.restore();};
   let y=10;
-  const mono='"Courier New",monospace';
+
   if(tpl==='receipt'){
-    ctx.font='bold 26px '+mono;ctx.fillText(title,W/2,y+26);y+=40;
-    ctx.font='16px '+mono;ctx.fillText('--------------------------',W/2,y+12);y+=24;
+    ctx.textAlign='center';
+    ctx.font='bold 17px '+SANS;bold('* * *   МГУ   * * *',W/2,y+18);y+=30;
+    let fs=30;ctx.font='bold '+fs+'px '+SANS;
+    while(ctx.measureText(title).width>W-2*M&&fs>16){fs--;ctx.font='bold '+fs+'px '+SANS;}
+    bold(title,W/2,y+fs);y+=fs+14;
+    line(y);y+=12;
   }
-  if(photo){const sw=photo.videoWidth||photo.width,sh=photo.videoHeight||photo.height,s=Math.min(sw/pw,sh/ph);
+  if(tpl==='badge'){ctx.textAlign='center';ctx.font='bold 22px '+SANS;bold(title,W/2,y+22);y+=36;}
+
+  if(photo){
+    const sw=photo.videoWidth||photo.width,sh=photo.videoHeight||photo.height,s=Math.min(sw/pw,sh/ph);
     const c=document.createElement('canvas');c.width=pw;c.height=ph;const cx=c.getContext('2d');
+    if(photo.tagName==='VIDEO'||photo._mirror){cx.translate(pw,0);cx.scale(-1,1);}
     cx.drawImage(photo,(sw-pw*s)/2,(sh-ph*s)/2,pw*s,ph*s,0,0,pw,ph);
-    ctx.drawImage(dither(c,pw,ph,+$('contrast').value,+$('bright').value),(W-pw)/2,y);}
-  y+=ph+8;
+    ctx.drawImage(dither(c,pw,ph,+$('contrast').value,+$('bright').value),M,y);
+  } else {ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeRect(M+1,y+1,pw-2,ph-2);ctx.textAlign='center';ctx.font='bold 22px '+SANS;bold('ТВОЁ ФОТО',W/2,y+ph/2);}
+  y+=ph+12;
+
   if(tpl==='receipt'){
-    ctx.font='16px '+mono;ctx.textAlign='left';
-    const row=(a,b)=>{ctx.textAlign='left';ctx.fillText(a,10,y+14);ctx.textAlign='right';ctx.fillText(b,W-10,y+14);y+=22;};
+    line(y);y+=8;
+    const row=(a,b,fsz)=>{fsz=fsz||21;ctx.font='bold '+fsz+'px '+MONO;
+      let bb=b;while(ctx.measureText(a+' '+bb).width>W-2*M-8&&bb.length>3)bb=bb.slice(0,-2);if(bb!==b)bb=bb.trim()+'…';
+      ctx.textAlign='left';bold(a,M,y+fsz);ctx.textAlign='right';bold(bb,W-M,y+fsz);y+=fsz+10;};
     row('ЧЕК №',String(getNum()).padStart(4,'0'));
-    row('ДАТА',now.toLocaleDateString('ru-RU')+' '+now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
+    row('ДАТА',now.toLocaleDateString('ru-RU')+' '+now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),19);
     row('ГОСТЬ',name||'—');
-    row('Аура','100%');row('Доза веселья','∞ мкЗв');
-    ctx.textAlign='left';ctx.fillText('--------------------------',10,y+12);y+=24;
-    ctx.font='bold 20px '+mono;row('ИТОГО','1 СЧАСТЬЕ');
-    ctx.textAlign='center';ctx.font='15px '+mono;
-    for(const l of wrap(ctx,footer,W-20)){ctx.fillText(l,W/2,y+16);y+=20;}
-    y+=8;let bx=20;const seed=now.getTime();let r=seed%9973;
-    while(bx<W-20){r=(r*131+17)%9973;const bw=1+(r%4);ctx.fillRect(bx,y,bw,40);bx+=bw+1+(r%3);}
-    y+=50;
+    row('АУРА','100%');
+    row('ДОЗА ВЕСЕЛЬЯ','∞ мкЗв');
+    y+=2;line(y);y+=14;
+    ctx.textAlign='center';ctx.font='bold 20px '+SANS;bold('К ВЫДАЧЕ:',W/2,y+20);y+=30;
+    ctx.font='bold 22px '+SANS;
+    for(const l of wrap(ctx,'1 ПОРЦИЯ НОВОГОДНЕГО ЧУДА',W-2*M)){bold(l,W/2,y+22);y+=28;}
+    y+=6;
+    ctx.font='bold 17px '+SANS;
+    for(const l of wrap(ctx,footer,W-2*M)){bold(l,W/2,y+17);y+=23;}
+    y+=6;
   } else if(tpl==='badge'){
-    ctx.textAlign='center';ctx.font='bold 40px sans-serif';
-    for(const l of wrap(ctx,name||title,W-20)){ctx.fillText(l,W/2,y+44);y+=48;}
-    ctx.font='20px sans-serif';ctx.fillText(footer,W/2,y+30);y+=40;
+    ctx.textAlign='center';let fs=44;ctx.font='bold '+fs+'px '+SANS;
+    const txt=name||'ГОСТЬ';while(ctx.measureText(txt).width>W-2*M&&fs>18){fs-=2;ctx.font='bold '+fs+'px '+SANS;}
+    bold(txt,W/2,y+fs);y+=fs+16;
+    ctx.font='bold 17px '+SANS;for(const l of wrap(ctx,footer,W-2*M)){bold(l,W/2,y+17);y+=23;}
   }
-  const trimmed=document.createElement('canvas');trimmed.width=W;trimmed.height=Math.min(H,y+10);
-  trimmed.getContext('2d').drawImage(cv,0,0);cv.height=trimmed.height;ctx.drawImage(trimmed,0,0);
-  const id=ctx.getImageData(0,0,W,cv.height),d=id.data;
-  for(let i=0;i<d.length;i+=4){const v=d[i]<140?0:255;d[i]=d[i+1]=d[i+2]=v;}
+  const H=Math.min(1400,y+14);
+  const img=ctx.getImageData(0,0,W,H);cv.height=H;ctx.putImageData(img,0,0);
+  const id=ctx.getImageData(0,0,W,H),d=id.data;
+  for(let i=0;i<d.length;i+=4){const v=d[i]<200?0:255;d[i]=d[i+1]=d[i+2]=v;}
   ctx.putImageData(id,0,0);
 }
 ['tpl','title','name','footer','contrast','bright'].forEach(i=>$(i).addEventListener('input',()=>render(lastPhoto)));
@@ -127,13 +151,18 @@ function render(photo){
 async function countdown(){const s=+$('timer').value||0;for(let i=s;i>0;i--){$('count').textContent=i;await sleep(1000);}$('count').textContent='';}
 function snap(){const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
   const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(video,0,0);return c;}
+let busy=false;
 async function shot(){
-  await countdown();lastPhoto=snap();render(lastPhoto);
-  if($('autoPrint').checked){try{await printCanvas($('preview'));localStorage.setItem('n',getNum());}catch(e){log('ОШИБКА '+errText(e));}}
+  if(busy)return;busy=true;
+  try{
+    await countdown();lastPhoto=snap();render(lastPhoto);
+    if($('autoPrint').checked){await printCanvas($('preview'));localStorage.setItem('n',getNum());render(lastPhoto);}
+  }catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}
+  busy=false;
 }
 $('btnShot').onclick=shot;
 $('btnPrinter').onclick=async()=>{log('нажато; bluetooth='+!!navigator.bluetooth);try{await connectPrinter();}catch(e){log('ОШИБКА '+errText(e));alert('Ошибка: '+errText(e));}};
 $('btnPrintLast').onclick=()=>printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));
-$('btnTest').onclick=()=>{render(null);printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));};
+$('btnTest').onclick=()=>{render(lastPhoto);printCanvas($('preview')).catch(e=>log('ОШИБКА '+errText(e)));};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{lastPhoto=im;render(im);};im.src=URL.createObjectURL(f);};
 startCam();render(null);
